@@ -107,3 +107,32 @@ export async function registerUser(userData: {
     return { success: false, message: "Tidak bisa terhubung ke server." };
   }
 }
+
+export async function googleLogin(
+  credential: string,
+): Promise<Result<{ token: string; user: AuthUser }>> {
+  try {
+    const { res, data } = await postJson("/auth/google", { credential });
+
+    if (!res.ok) {
+      return {
+        success: false,
+        message: extractMessage(data, "Gagal masuk dengan Google."),
+      };
+    }
+    if (!isTokenResponse(data)) {
+      return { success: false, message: "Respons server tidak valid." };
+    }
+
+    const user: AuthUser = { name: data.name, role: data.role, email: data.email };
+    saveSession({
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      user,
+    });
+
+    return { success: true, data: { token: data.access_token, user } };
+  } catch {
+    return { success: false, message: "Tidak bisa terhubung ke server." };
+  }
+}
