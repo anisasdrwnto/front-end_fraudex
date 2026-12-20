@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@/data/usersData";
 import type { FeedbackItem } from "@/data/usersFeedback";
 
 const RAW = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const API = `${RAW.replace(/\/+$/, "").replace(/\/api\/v1$/, "")}/api/v1`;
 
-async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
   const res = await fetch(`${API}${path}`, {
     ...init,
@@ -61,6 +61,63 @@ export function useAdminStats() {
   });
 }
 
+// ------------------------------------------------------ laporan deteksi
+export interface DeteksiAdmin {
+  id: string;
+  user: string;
+  pesan: string;
+  kategori: "aman" | "waspada" | "berbahaya";
+  skor: number; // 0-100
+  tanggal: string; // YYYY-MM-DD
+}
+
+export interface DeteksiPage {
+  total: number;
+  items: DeteksiAdmin[];
+}
+
+interface DeteksiRaw {
+  id_deteksi: string;
+  nama_user: string;
+  isi_pesan: string;
+  tingkat_risiko: "aman" | "waspada" | "berbahaya";
+  skor_kepercayaan: number;
+  tanggal_deteksi: string;
+}
+
+const tglLokal = (iso: string) => new Date(iso).toLocaleDateString("sv-SE"); // YYYY-MM-DD
+
+async function ambilDeteksi(limit: number, offset: number): Promise<DeteksiPage> {
+  const d = await adminFetch<{ total: number; items: DeteksiRaw[] }>(
+    `/admin/deteksi?limit=${limit}&offset=${offset}`,
+  );
+  return {
+    total: d.total,
+    items: d.items.map((x) => ({
+      id: x.id_deteksi,
+      user: x.nama_user,
+      pesan: x.isi_pesan,
+      kategori: x.tingkat_risiko,
+      skor: Math.round(x.skor_kepercayaan * 100),
+      tanggal: tglLokal(x.tanggal_deteksi),
+    })),
+  };
+}
+
+export function useAdminDeteksi(page: number, size: number) {
+  return useQuery<DeteksiPage>({
+    queryKey: ["admin", "deteksi", page, size],
+    queryFn: () => ambilDeteksi(size, page * size),
+    placeholderData: keepPreviousData,
+    refetchInterval: 15000,
+  });
+}
+
+/** Untuk export: ambil semua data (maks 1000 baris). */
+export async function fetchSemuaDeteksi(): Promise<DeteksiAdmin[]> {
+  return (await ambilDeteksi(1000, 0)).items;
+}
+
 // ------------------------------------------------------------- pengguna
 export function useAdminUsers() {
   return useQuery<User[]>({
@@ -91,6 +148,21 @@ export function useUpdateUser() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
       qc.invalidateQueries({ queryKey: ["admin", "stats"] });
+    },
+  });
+}
+
+export function useCreateUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { nama: string; email: string; password: string; role: "admin" | "user" }) =>
+      adminFetch("/admin/users", {
+        method: "POST",
+        body: JSON.stringify(v),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
     },
   });
 }

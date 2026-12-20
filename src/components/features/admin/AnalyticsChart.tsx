@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface AnalyticsChartProps {
   normalCount: number;
   suspiciousCount: number;
@@ -7,53 +5,61 @@ interface AnalyticsChartProps {
   totalAll: number;
 }
 
-export function AnalyticsChart({ normalCount, suspiciousCount, fraudCount, totalAll }: AnalyticsChartProps) {
+const PLOT_PX = 190;
+
+export function AnalyticsChart({
+  normalCount,
+  suspiciousCount,
+  fraudCount,
+  totalAll,
+}: AnalyticsChartProps) {
+  const batang = [
+    { label: "Normal", n: normalCount, warna: "bg-green-600", angka: "text-green-700 dark:text-green-400" },
+    { label: "Waspada", n: suspiciousCount, warna: "bg-amber-500", angka: "text-amber-600 dark:text-amber-400" },
+    { label: "Penipuan", n: fraudCount, warna: "bg-red-500", angka: "text-red-600 dark:text-red-400" },
+  ];
+  const maks = Math.max(normalCount, suspiciousCount, fraudCount, 1);
+  const tinggi = (n: number) => (n === 0 ? 2 : Math.max(Math.round((n / maks) * PLOT_PX), 8));
+
   return (
-    <div className="bg-[#1D267D] text-white p-6 rounded-2xl shadow-md">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div className="bg-white dark:bg-[#111827] border border-[#E3E9F5] dark:border-white/10 rounded-2xl shadow-sm p-5">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
         <div>
-          <h3 className="text-lg font-bold text-white">Total Pendeteksi SMS</h3>
-          <p className="text-xs text-indigo-200 font-medium">Total seluruh SMS teranalisis: {totalAll} pesan</p>
+          <h3 className="text-sm font-bold text-[#0D47A1] dark:text-blue-300">Total Pendeteksi SMS</h3>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            Total seluruh SMS teranalisis: <b className="text-gray-800 dark:text-gray-200">{totalAll} pesan</b>
+          </p>
         </div>
-        <div className="flex gap-2 text-xs font-semibold">
-          <span className="bg-gray-800 text-white px-3 py-1.5 rounded-lg border border-gray-700 shadow-sm">2026</span>
-          <span className="bg-blue-600 text-white px-3 py-1.5 rounded-lg shadow-sm">Live Data</span>
+        <div className="flex gap-2 text-[10px] font-semibold">
+          <span className="bg-[#E8F1FD] text-[#0D47A1] dark:bg-white/10 dark:text-blue-200 px-2.5 py-1 rounded-full">
+            {new Date().getFullYear()}
+          </span>
+          <span className="bg-[#0D47A1] text-white px-2.5 py-1 rounded-full flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-white" />
+            Live Data
+          </span>
         </div>
       </div>
 
-      {/* Simulasi Grafik Batang Dinamis */}
-      <div className="h-64 flex items-end justify-between gap-6 pt-8 border-b border-indigo-900/50 px-4 pb-2">
-        
-        {/* Batang Normal */}
-        <div className="w-1/3 flex flex-col items-center gap-2 h-full justify-end">
-          <span className="text-xs font-bold text-green-400">{normalCount}</span>
-          <div 
-            className="w-full bg-green-500 rounded-t-lg transition-all duration-500 min-h-[24px]" 
-            style={{ height: `${Math.max(normalCount * 12, 15)}%` }}
-          ></div>
-          <span className="text-xs text-indigo-100 font-semibold">Normal</span>
+      <div className="bg-[#F0F5FD] dark:bg-white/5 border border-[#E3E9F5] dark:border-white/10 rounded-xl px-4 sm:px-10 pt-5 pb-3">
+        <div className="grid grid-cols-3 gap-6 sm:gap-12 items-end border-b border-gray-300/70 dark:border-white/15" style={{ height: PLOT_PX + 28 }}>
+          {batang.map((b) => (
+            <div key={b.label} className="flex flex-col items-center justify-end">
+              <span className={`text-[11px] font-bold mb-1 ${b.angka}`}>{b.n}</span>
+              <div
+                className={`w-full rounded-t-lg transition-all duration-500 ${b.warna}`}
+                style={{ height: tinggi(b.n) }}
+              />
+            </div>
+          ))}
         </div>
-
-        {/* Batang Waspada */}
-        <div className="w-1/3 flex flex-col items-center gap-2 h-full justify-end">
-          <span className="text-xs font-bold text-amber-400">{suspiciousCount}</span>
-          <div 
-            className="w-full bg-amber-500 rounded-t-lg transition-all duration-500 min-h-[24px]" 
-            style={{ height: `${Math.max(suspiciousCount * 12, 15)}%` }}
-          ></div>
-          <span className="text-xs text-indigo-100 font-semibold">Waspada</span>
+        <div className="grid grid-cols-3 gap-6 sm:gap-12 pt-2">
+          {batang.map((b) => (
+            <span key={b.label} className="text-center text-[11px] font-semibold text-gray-700 dark:text-gray-300">
+              {b.label}
+            </span>
+          ))}
         </div>
-
-        {/* Batang Penipuan */}
-        <div className="w-1/3 flex flex-col items-center gap-2 h-full justify-end">
-          <span className="text-xs font-bold text-red-400">{fraudCount}</span>
-          <div 
-            className="w-full bg-red-500 rounded-t-lg transition-all duration-500 min-h-[24px]" 
-            style={{ height: `${Math.max(fraudCount * 12, 15)}%` }}
-          ></div>
-          <span className="text-xs text-indigo-100 font-semibold">Penipuan</span>
-        </div>
-
       </div>
     </div>
   );
