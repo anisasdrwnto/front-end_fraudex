@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { loginUser, registerUser } from "@/lib/api-client";
 import { LoginFormData, RegisterFormData } from "@/lib/schemas";
+import { googleLogin, loginUser, registerUser } from "@/lib/api-client";
+
 
 export function useLoginMutation() {
   return useMutation({
@@ -20,6 +21,16 @@ export function useRegisterMutation() {
         email: userData.email,
         password: userData.password,
       });
+      if (!res.success) throw new Error(res.message);
+      return res.data;
+    },
+  });
+}
+
+export function useGoogleLoginMutation() {
+  return useMutation({
+    mutationFn: async (credential: string) => {
+      const res = await googleLogin(credential);
       if (!res.success) throw new Error(res.message);
       return res.data;
     },

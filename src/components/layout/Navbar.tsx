@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Jersey_15, Quantico } from "next/font/google";
@@ -14,53 +14,64 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { LogoutModal } from "@/components/features/auth/LogoutModal";
+import { logout } from "@/lib/auth-storage";
 
 const jersey = Jersey_15({ weight: "400", subsets: ["latin"], display: "swap" });
 const quantico = Quantico({ weight: ["400", "700"], subsets: ["latin"], display: "swap" });
 
 interface NavbarProps {
   initialUser?: { name: string; role: string } | null;
-  onLogout?: () => void; // Tambahan props callback logout opsional
+  onLogout?: () => void;
 }
 
-export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, onLogout }: NavbarProps) {
+export default function Navbar({ initialUser = null, onLogout }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isTentangOpen, setIsTentangOpen] = useState(false);
   const [isUmpanOpen, setIsUmpanOpen] = useState(false);
 
-  // State lokal untuk simulasi status login interaktif
+  // State lokal untuk status login, diprioritaskan membaca localStorage secara klien
   const [currentUser, setCurrentUser] = useState(initialUser);
 
-  // State untuk mengontrol visibilitas modal konfirmasi log out
+  // DEBUGGING: Tambahkan useEffect untuk membaca dan melacak localStorage
+  useEffect(() => {
+    const savedUser = localStorage.getItem("user");
+    if (!savedUser) return;
+    try {
+      setCurrentUser(JSON.parse(savedUser));
+    } catch {
+      // data rusak, abaikan
+    }
+  }, []);
+
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
-  // Fungsi konfirmasi logout (ubah state menjadi null tanpa pindah ke halaman /login)
-  const handleLogoutConfirm = () => {
+    const handleLogoutConfirm = () => {
     setIsLogoutModalOpen(false);
-    setCurrentUser(null); // Mengosongkan data user agar Navbar langsung berubah jadi tombol Masuk
+    setCurrentUser(null);
     if (onLogout) {
-      onLogout(); // Jalankan fungsi callback eksternal jika ada
+      onLogout();
     }
+    logout("/");
   };
 
   return (
     <>
       <nav className="w-full py-4 px-6 md:px-8 flex items-center justify-between text-white z-50 absolute top-0">
-        {/* Bagian Kiri: Logo Gambar + Teks Fraudex */}
+        {/* Bagian Kiri: Logo */}
         <div className="flex items-center gap-2 z-50">
           <Link href="/" className="flex items-center gap-2.5">
-            <Image 
-              src="/logo.png" 
-              alt="Logo Fraudex" 
-              width={36} 
-              height={36} 
-              className="object-contain w-9 h-9" 
+            <Image
+              src="/logo.png"
+              alt="Logo Fraudex"
+              width={36}
+              height={36}
+              className="object-contain w-9 h-9"
             />
             <span className={`${jersey.className} text-4xl tracking-wider pt-1`}>Fraudex</span>
           </Link>
         </div>
 
-        {/* Bagian Tengah: Navigasi Desktop (Disembunyikan di Mobile) */}
+        {/* Bagian Tengah: Navigasi Desktop */}
         <div className={`${quantico.className} hidden md:flex items-center gap-6 text-[15px] tracking-wide`}>
           <Link href="/" className="border-b-2 border-white pb-1">Beranda</Link>
           <Link href="/#cek-sms" className="hover:text-gray-300 transition-colors">Cek SMS</Link>
@@ -69,8 +80,8 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
             <DropdownMenuTrigger className="flex items-center gap-1 hover:text-gray-300 transition-colors outline-none cursor-pointer">
               Tentang Kami <ChevronDown className="h-4 w-4" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent 
-              align="end" 
+            <DropdownMenuContent
+              align="end"
               sideOffset={8}
               className={`${quantico.className} bg-white text-black mt-2 w-52 rounded-xl shadow-xl border-0 py-2`}
             >
@@ -94,7 +105,6 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
         {/* Bagian Kanan: Tombol Desktop / Profil Dinamis */}
         <div className={`hidden md:block ${quantico.className}`}>
           {currentUser ? (
-            /* KONDISI A: SUDAH LOGIN (Tampilkan Dropdown Profil) */
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-2 focus:outline-none cursor-pointer bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition-colors border border-white/20">
                 <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
@@ -103,8 +113,8 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
                 <span className="text-sm font-semibold pr-1">{currentUser.name}</span>
                 <ChevronDown className="h-4 w-4 text-gray-300" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="end" 
+              <DropdownMenuContent
+                align="end"
                 sideOffset={8}
                 className={`${quantico.className} bg-white text-black mt-2 w-52 rounded-xl shadow-xl border-0 py-2`}
               >
@@ -119,7 +129,7 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   onClick={() => setIsLogoutModalOpen(true)}
                   className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 flex items-center gap-2 py-2 font-semibold"
                 >
@@ -128,16 +138,15 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            /* KONDISI B: BELUM LOGIN (Setelah Logout) */
             <Button asChild className="bg-white text-blue-950 hover:bg-gray-100 font-semibold rounded-md">
               <Link href="/login">Masuk/Daftar Akun</Link>
             </Button>
           )}
         </div>
 
-        {/* Tombol Hamburger (Hanya Muncul di Mobile) */}
+        {/* Tombol Hamburger Mobile */}
         <div className="md:hidden flex items-center gap-4 z-50">
-          <button 
+          <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="text-white hover:text-gray-300 focus:outline-none cursor-pointer"
           >
@@ -151,10 +160,9 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
             <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="text-2xl">Beranda</Link>
             <Link href="/#cek-sms" onClick={() => setIsMobileMenuOpen(false)} className="text-2xl">Cek SMS</Link>
 
-            {/* Menu Accordion: Tentang Kami */}
             <div className="flex flex-col items-center w-full px-6">
-              <button 
-                onClick={() => setIsTentangOpen(!isTentangOpen)} 
+              <button
+                onClick={() => setIsTentangOpen(!isTentangOpen)}
                 className="text-2xl flex items-center gap-2 focus:outline-none cursor-pointer"
               >
                 Tentang Kami <ChevronDown className={`transition-transform duration-200 ${isTentangOpen ? "rotate-180" : ""}`} size={24} />
@@ -168,10 +176,9 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
               )}
             </div>
 
-            {/* Menu Accordion: Umpan Balik */}
             <div className="flex flex-col items-center w-full px-6">
-              <button 
-                onClick={() => setIsUmpanOpen(!isUmpanOpen)} 
+              <button
+                onClick={() => setIsUmpanOpen(!isUmpanOpen)}
                 className="text-2xl flex items-center gap-2 focus:outline-none cursor-pointer"
               >
                 Umpan Balik <ChevronDown className={`transition-transform duration-200 ${isUmpanOpen ? "rotate-180" : ""}`} size={24} />
@@ -184,17 +191,16 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
               )}
             </div>
 
-            {/* Tombol Mobile Berdasarkan Status Login */}
             {currentUser ? (
               <div className="flex flex-col items-center gap-3 mt-4 w-3/4">
                 <span className="text-sm text-gray-400">Masuk sebagai: <strong className="text-white">{currentUser.name}</strong></span>
                 <Link href="/riwayat" onClick={() => setIsMobileMenuOpen(false)} className="w-full text-center bg-white/10 py-3 rounded-lg text-lg font-medium">Cek Riwayat SMS</Link>
                 <Link href="/profil" onClick={() => setIsMobileMenuOpen(false)} className="w-full text-center bg-white/10 py-3 rounded-lg text-lg font-medium">Edit Profil</Link>
-                <button 
+                <button
                   onClick={() => {
                     setIsMobileMenuOpen(false);
                     setIsLogoutModalOpen(true);
-                  }} 
+                  }}
                   className="w-full text-center bg-red-600/80 hover:bg-red-600 py-3 rounded-lg text-lg font-semibold mt-2 cursor-pointer"
                 >
                   Keluar (Logout)
@@ -209,8 +215,7 @@ export default function Navbar({ initialUser = { name: "Anisa", role: "user" }, 
         )}
       </nav>
 
-      {/* Render Modal Konfirmasi Log Out */}
-      <LogoutModal 
+      <LogoutModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirm={handleLogoutConfirm}
