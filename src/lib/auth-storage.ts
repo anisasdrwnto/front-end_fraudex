@@ -31,6 +31,10 @@ export function saveSession(session: Session) {
   setCookie("fraudex_session", JSON.stringify({ role: session.user.role }), SESSION_DAYS);
 }
 
+export function getAccessToken() {
+  return localStorage.getItem("token");
+}
+
 export function clearSession() {
   localStorage.removeItem("token");
   localStorage.removeItem("refresh_token");
