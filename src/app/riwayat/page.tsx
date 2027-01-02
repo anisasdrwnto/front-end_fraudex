@@ -5,6 +5,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { HistoryItemCard } from "@/components/features/sms-checker/HistoryItemCard";
 import { getAccessToken } from "@/lib/auth-storage";
+import { Trash2 } from "lucide-react";
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000")
   .replace(/\/+$/, "")
@@ -63,6 +64,20 @@ export default function RiwayatPage() {
       .catch(() => setInfo("Gagal memuat riwayat."));
   }, []);
 
+  const hapus = async (id: string) => {
+    if (!confirm("Hapus riwayat ini?")) return;
+    try {
+      const res = await fetch(`${API}/riwayat/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
+      });
+      if (!res.ok) return alert(`Gagal menghapus (${res.status}).`);
+      setItems((lama) => lama.filter((item) => item.id !== id));
+    } catch {
+      alert("Tidak bisa terhubung ke server.");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <div className="bg-[#0C134F] text-white pb-20 pt-4">
@@ -79,7 +94,19 @@ export default function RiwayatPage() {
         <div className="space-y-4">
           {info && <p className="bg-white rounded-xl p-4 text-sm text-gray-600 shadow">{info}</p>}
           {items.map((item) => (
-            <HistoryItemCard key={item.id} item={item} />
+            <div key={item.id} className="flex items-start gap-2">
+              <div className="flex-1 min-w-0">
+                <HistoryItemCard item={item} />
+              </div>
+              <button
+                type="button"
+                onClick={() => hapus(item.id)}
+                aria-label="Hapus riwayat"
+                className="mt-5 p-3 rounded-xl bg-white shadow text-red-600 hover:bg-red-50 cursor-pointer"
+              >
+                <Trash2 size={18} />
+              </button>
+            </div>
           ))}
         </div>
       </main>
