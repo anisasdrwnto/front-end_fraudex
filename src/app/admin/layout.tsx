@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { LogoutModal } from "@/components/features/auth/LogoutModal";
 import { logout } from "@/lib/auth-storage";
+import { AuthGuard } from "./AuthGuard";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap" });
 
@@ -178,8 +179,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* KONTEN */}
-      <main className="flex-1 min-w-0 p-5 md:p-8 mt-16 lg:mt-0">{children}</main>
-
+      <main className="flex-1 min-w-0 p-5 md:p-8 mt-16 lg:mt-0">
+        <AuthGuard>{children}</AuthGuard>
+      </main>
+      
       <LogoutModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
