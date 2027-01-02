@@ -132,6 +132,8 @@ export function ReviewModal({ isOpen, onClose }: ReviewModalProps) {
             Saya ingin membantu peningkatan dengan bergabung dalam Grup Riset.
           </label>
 
+          <p className="text-xs text-gray-500">Nama dan ulasan Anda dapat ditampilkan di testimoni setelah ditinjau admin.</p>
+          
           <div className="flex justify-end">
             <button type="submit" disabled={sending} className="bg-[#0B0A33] text-white font-bold py-3 px-8 rounded-lg text-sm cursor-pointer disabled:opacity-50">
               {sending ? "Mengirim..." : "Kirim Ulasan"}
